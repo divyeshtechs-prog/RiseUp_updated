@@ -8,6 +8,7 @@ import plantAnimation from '../assets/lottie/plant-growth.json';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import confetti from 'canvas-confetti';
+import { callAI } from '../lib/ai';
 
 export default function DashboardPage({ userData: initialUserData }) {
   const navigate = useNavigate();
@@ -24,7 +25,6 @@ export default function DashboardPage({ userData: initialUserData }) {
   const plantRef = useRef();
   const prevStreakRef = useRef(initialUserData?.streak || 0);
 
-  const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
   useEffect(() => {
     async function fetchUserData() {
@@ -147,32 +147,16 @@ export default function DashboardPage({ userData: initialUserData }) {
   };
 
   const handleJournalAnalysis = async () => {
-    if (!journalEntry.trim() || !GEMINI_API_KEY) return;
+    const entry = journalEntry.trim();
+    if (!entry || entry.length > 4000 || isInsightLoading) return;
     setIsInsightLoading(true);
     setJournalInsight('');
-
-    const prompt = `Act as a compassionate, wise friend. A user has shared this journal entry. Do not give medical advice. Reflect their feelings back to them gently, identify one core emotion or theme, and offer one simple, actionable suggestion based on mindfulness or self-care. Keep the entire response to under 60 words. Journal Entry: "${journalEntry}"`;
-
     try {
-      const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const result = await response.json();
-
-      if (result?.candidates?.[0]?.content?.parts?.[0]?.text) {
-        setJournalInsight(result.candidates[0].content.parts[0].text);
-      } else {
-        setJournalInsight("Could not get an insight at this moment. Please try again.");
-      }
+      const { text } = await callAI('/api/ai/journal-insight', { text: entry });
+      setJournalInsight(text);
     } catch (error) {
-      console.error("Journal Analysis Error:", error);
-      setJournalInsight("Sorry, an error occurred while generating your insight.");
+      console.error('Journal Analysis Error:', error);
+      setJournalInsight(error.message || 'Sorry, an error occurred while generating your insight.');
     } finally {
       setIsInsightLoading(false);
     }
@@ -276,11 +260,12 @@ export default function DashboardPage({ userData: initialUserData }) {
           onChange={(e) => setJournalEntry(e.target.value)}
           className="w-full p-3 text-stone-700 bg-stone-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
           rows="5"
+          maxLength={4000}
           placeholder="How are you feeling today? What's on your mind?"
         ></textarea>
         <button
           onClick={handleJournalAnalysis}
-          disabled={isInsightLoading || !journalEntry}
+          disabled={isInsightLoading || !journalEntry.trim()}
           className="mt-4 w-full py-3 font-bold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition disabled:bg-stone-400"
         >
           {isInsightLoading ? 'Analyzing...' : 'Get Gentle Insights ✨'}

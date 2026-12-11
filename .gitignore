@@ -19,3 +19,7 @@ build/
 .DS_Store
 *.swp
 .vscode/
+
+# Backend secrets and dependencies
+server/node_modules/
+server/.env
