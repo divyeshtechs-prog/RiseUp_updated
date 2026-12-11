@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { callAI } from '../lib/ai';
 
 export default function ChatbotPage() {
     const [messages, setMessages] = useState([
@@ -8,15 +9,13 @@ export default function ChatbotPage() {
     const [isLoading, setIsLoading] = useState(false);
     const chatContainerRef = useRef(null);
 
-    // Get Gemini API key from .env (Vite convention)
-    const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
     useEffect(() => {
         chatContainerRef.current?.scrollTo(0, chatContainerRef.current.scrollHeight);
     }, [messages]);
 
     const handleSend = async () => {
-        if (!input.trim() || !GEMINI_API_KEY) return;
+        if (!input.trim() || input.trim().length > 4000) return;
         const userMessage = { text: input, sender: 'user' };
         setMessages(prev => [...prev, userMessage]);
         setInput('');
