@@ -45,7 +45,10 @@ const planRequestSchema = z.object({
   ageGroup: z.enum(["12-18", "18-25", "25+"]),
   problem: z.string().trim().min(10).max(1000),
   answers: z.array(z.string().trim().min(1).max(120)).length(10)
-}).strict();
+}).strict().refine(({ age, ageGroup }) => {
+  const expectedGroup = age < 18 ? "12-18" : age <= 25 ? "18-25" : "25+";
+  return ageGroup === expectedGroup;
+}, { message: "Age group does not match age.", path: ["ageGroup"] });
 
 const planSchema = z.array(z.object({
   day: z.string(),
